@@ -30,7 +30,7 @@
 
 # Step the clock whenever the offset exceeds 1 s, at any time, not only in
 # the first 3 updates after start. A suspended/resumed VM can come back hours
-# behind, and slewing that away would take weeks.
+# behind, and slewing that away would take about two days.
 - name: Pozwól chrony korygować zegar skokiem w dowolnym momencie (makestep)
   ansible.builtin.lineinfile:
     path: /etc/chrony.conf
