@@ -4,6 +4,10 @@
   become: true
 
   roles:
+    # First: everything after it (Caddy/ACME, Vaultwarden/TOTP) needs a
+    # correct clock. Tagged so it can be run on its own (--tags chrony).
+    - role: chrony
+      tags: chrony
     - docker
     - blocky
     - portfolio

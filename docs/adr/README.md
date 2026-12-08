@@ -20,3 +20,4 @@ force in the code — not a proposal.
 | [0011](0011-live-camera-view-via-go2rtc.md) | LAN-only live camera view via go2rtc behind Caddy | Accepted |
 | [0012](0012-camera-wall-login-exception-by-client-address.md) | Camera-wall login exception by client address | Accepted |
 | [0013](0013-camera-wall-playback-watchdog.md) | Page-side playback watchdog for the camera wall | Accepted |
+| [0014](0014-chrony-step-clock-at-any-time.md) | chrony steps the clock at any time (`makestep 1 -1`) | Accepted |

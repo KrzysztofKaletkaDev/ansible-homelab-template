@@ -1,0 +1,66 @@
+---
+# ==============================================================================
+# ROLE: Time synchronization with chrony (roles/chrony/tasks/main.yml)
+#
+# Runs FIRST in site.yml: Caddy (ACME/TLS), Vaultwarden (TOTP) and the
+# monitoring timestamps all assume a correct clock. See ADR-0014.
+#
+# The distribution's /etc/chrony.conf is kept as shipped; only two lines are
+# managed. On AlmaLinux 9.8 (chrony 4.8-1.el9) the default file contains:
+#   pool 2.almalinux.pool.ntp.org iburst
+#   sourcedir /run/chrony-dhcp
+#   driftfile /var/lib/chrony/drift
+#   makestep 1.0 3            <- step only during the first 3 updates
+#   rtcsync                   <- already present by default
+#   keyfile /etc/chrony.keys
+#   ntsdumpdir /var/lib/chrony
+#   leapsectz right/UTC
+#   logdir /var/log/chrony
+# plus commented-out examples (hwtimestamp, minsources, allow, local, ...).
+# The file is %config(noreplace) in the RPM, so a package update keeps the
+# edited file and writes a new default next to it as chrony.conf.rpmnew.
+# The comment above the makestep line in the file still describes the old
+# value; it is left untouched on purpose (only the two lines are managed).
+# ==============================================================================
+
+- name: Zainstaluj chrony
+  ansible.builtin.dnf:
+    name: chrony
+    state: present
+
+# Step the clock whenever the offset exceeds 1 s, at any time, not only in
+# the first 3 updates after start. A suspended/resumed VM can come back hours
+# behind, and slewing that away would take about two days.
+- name: Pozwól chrony korygować zegar skokiem w dowolnym momencie (makestep)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony.conf
+    regexp: '^\s*makestep\s'
+    line: makestep 1 -1
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart chronyd
+
+# Keep the hardware clock (RTC) in sync with the system clock, so that a
+# reboot does not start from a stale RTC. Present in the default file; the
+# task only guards against it being removed.
+- name: Upewnij się, że chrony synchronizuje zegar sprzętowy (rtcsync)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony.conf
+    regexp: '^\s*rtcsync\s*$'
+    line: rtcsync
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart chronyd
+
+- name: Uruchom i włącz usługę chronyd w systemd
+  ansible.builtin.systemd:
+    name: chronyd
+    enabled: true
+    state: started
+
+# Apply the new configuration now instead of at the end of the play, so the
+# roles that follow (Docker, Caddy/ACME, Vaultwarden) already run with it.
+- name: Zastosuj zmienioną konfigurację chrony przed kolejnymi rolami
+  ansible.builtin.meta: flush_handlers

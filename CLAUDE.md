@@ -31,8 +31,16 @@ Dockerze, spięte wspólną siecią `caddy-ingress`. Docelowo jeden host
 
 ## Struktura, którą warto znać
 
-- `site.yml` — główny playbook, kolejność ról ma znaczenie: `docker` musi
-  iść przed resztą (wszystkie zależą od zainstalowanego Dockera), a `caddy`
+- `site.yml` — główny playbook, kolejność ról ma znaczenie: `chrony` idzie
+  PIERWSZA, przed `docker` — reszta usług zakłada poprawny zegar (ACME/TLS
+  w Caddy, TOTP w Vaultwarden, znaczniki czasu w logach i Grafanie), a rola
+  stosuje zmianę konfiguracji od razu (`meta: flush_handlers`), nie na końcu
+  playa. Rola zarządza tylko liniami `makestep 1 -1` i `rtcsync`
+  w `/etc/chrony.conf` (`lineinfile`), reszta pliku zostaje domyślna
+  z dystrybucji — nie zamieniaj tego na szablon całego pliku (ADR-0014).
+  Ma tag `chrony`, więc da się ją uruchomić osobno (`--tags chrony`).
+  `docker` musi iść przed resztą usług (wszystkie zależą od zainstalowanego
+  Dockera), a `caddy`
   musi iść przed `monitoring`, `vaultwarden` i `homepage` — to caddy tworzy
   sieć Docker `caddy-ingress` (`driver: bridge`), do której `monitoring`
   (kontener Grafany), `vaultwarden` i `homepage` dołączają się jako
